@@ -231,14 +231,13 @@ const VENDREDI = [
         indice: 'Étape 4 : récupérez la nouvelle version, essayez-la en acceptation, livrez v1.1.0 en production, puis Operate > Environments > production > Rollback environment sur la version précédente.',
         ok: async () => {
             const prod = deploye('production');
-            let bug = -1;
-            prod.forEach((l, i) => { if (defectueux(l.tag)) bug = i; });
-            if (bug < 0) return 'La production n\'a pas encore reçu la nouvelle version (v1.1.0).';
-            const apres = prod.slice(bug + 1);
-            if (!apres.length || defectueux(apres[apres.length - 1].tag) !== false) return `La production fait toujours tourner la version défectueuse (${prod[bug].version}).`;
-            const dernier = apres[apres.length - 1];
-            if (!ancetre(dernier.tag, prod[bug].tag)) return 'La production a reçu une version plus récente, pas la précédente : utilisez Rollback dans Operate > Environments.';
-            return null;
+            const bugs = prod.map((l, i) => (defectueux(l.tag) ? i : -1)).filter((i) => i >= 0);
+            if (!bugs.length) return 'La production n\'a pas encore reçu la nouvelle version (v1.1.0).';
+            // Retour arrière : après une version défectueuse, la production a reçu une version plus ancienne, sans le défaut
+            const retour = bugs.some((i) => prod.slice(i + 1).some((l) => defectueux(l.tag) === false && ancetre(l.tag, prod[i].tag)));
+            if (retour) return null;
+            if (defectueux(prod[prod.length - 1].tag)) return `La production fait toujours tourner la version défectueuse (${prod[bugs[bugs.length - 1]].version}).`;
+            return 'La production a reçu une version plus récente, pas la précédente : utilisez Rollback dans Operate > Environments.';
         },
     },
 ];

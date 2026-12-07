@@ -39,3 +39,8 @@ button:focus {
 }
 /* espacement des tâches */
 .item { margin-bottom: 4px; }
+
+/* bandeau de l'environnement */
+.bandeau { text-align: center; margin-bottom: 20px; }
+.bandeau.essai { background-color: #ffc107; padding: 8px; border-radius: 5px; font-weight: bold; }
+.bandeau.production { color: #999; font-size: 0.8em; }

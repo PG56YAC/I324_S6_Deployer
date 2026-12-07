@@ -2,12 +2,33 @@ function App() {
     const { Container, Row, Col } = ReactBootstrap;
     return (
         <Container>
+            <Bandeau />
             <Row>
                 <Col md={{ offset: 3, span: 6 }}>
                     <TodoListCard />
                 </Col>
             </Row>
         </Container>
+    );
+}
+
+// Environnement et version, lus sur /config
+function Bandeau() {
+    const [config, setConfig] = React.useState(null);
+
+    React.useEffect(() => {
+        fetch('/config')
+            .then(r => r.json())
+            .then(setConfig);
+    }, []);
+
+    if (config === null) return null;
+    if (config.environnement === 'production')
+        return <p className="bandeau production">Version {config.version}</p>;
+    return (
+        <p className="bandeau essai">
+            Environnement : {config.environnement} · version {config.version}
+        </p>
     );
 }
 

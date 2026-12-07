@@ -1,4 +1,4 @@
-# Missions du vendredi, module I324 (S5). Ne pas modifier.
+# Missions du module I324 (S6). Ne pas modifier.
 # Tourne en dernier (étape .post). En orange tant qu'il reste une mission.
 missions:
   stage: .post
@@ -7,6 +7,8 @@ missions:
   allow_failure: true
   variables:
     OUTILS: /tmp/outils
+    GIT_DEPTH: "0"
+    JOUR: jeudi
   script:
     - npm install --prefix /tmp/outils --no-audit --no-fund --silent js-yaml
     - node ci/missions.js

@@ -1,0 +1,13 @@
+# Modèle de job : se connecter à la VM serveur par SSH (I324, S6). Ne pas modifier.
+# Un job qui contient « extends: .ssh » peut lancer ssh et scp vers deploy@$SERVEUR.
+.ssh:
+  image: alpine:latest
+  before_script:
+    - |
+      if [ -z "$SERVEUR" ]; then echo "La variable SERVEUR n'existe pas : Settings > CI/CD > Variables."; exit 1; fi
+      if [ -z "$CLE_SSH" ]; then echo "La variable CLE_SSH n'existe pas dans ce job. Elle est protégée : elle n'existe que sur main et sur les tags protégés (Settings > Repository > Protected tags)."; exit 1; fi
+      if [ ! -f "$CLE_SSH" ]; then echo "CLE_SSH doit être de type File : Settings > CI/CD > Variables."; exit 1; fi
+    - apk add --no-cache --quiet openssh-client
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - tr -d '\r' < "$CLE_SSH" > ~/.ssh/id_ed25519 && echo >> ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan -H "$SERVEUR" >> ~/.ssh/known_hosts 2>/dev/null

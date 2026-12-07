@@ -1,0 +1,17 @@
+# Construit l'image de l'application et la range dans le registre de votre GitLab (I324, S6).
+# Ne pas modifier. Le job utilise le Docker de la VM runner (réglé par outils/preparer-runner.sh).
+variables:
+  IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+
+construire-image:
+  stage: build
+  image: docker:latest
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - |
+      if [ -z "$CI_REGISTRY" ]; then echo "Le registre de votre GitLab n'est pas activé. Sur la VM gitlab : sudo bash preparer-gitlab.sh"; exit 1; fi
+      if [ ! -S /var/run/docker.sock ]; then echo "Ce job n'a pas accès au Docker de la VM runner. Sur la VM runner : sudo bash preparer-runner.sh"; exit 1; fi
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build --build-arg VERSION=$CI_COMMIT_SHORT_SHA -t "$IMAGE" .
+    - docker push "$IMAGE"

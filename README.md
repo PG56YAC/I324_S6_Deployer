@@ -36,6 +36,7 @@ Avant de commencer : votre GitLab, votre runner et votre projet `todo` de la S5 
    git commit -m "ci: active les missions"
    git push gitlab main
    ```
+   Si `git commit` répond « nothing to commit », poussez simplement : le `git pull` a déjà créé un commit.
 7. À la fin du pipeline, ouvrez **Plan › Issues** : le ticket **Missions** donne la mission 2.
 
 Les questions des missions se répondent dans [`reponses.md`](reponses.md), sur la ligne indiquée (`q1`, `q2`…). Le pipeline les corrige à chaque push.

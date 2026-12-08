@@ -67,14 +67,19 @@ const script = sansCommentaires(lire('deploy/deployer.sh'));
 
 // ---------- serveur, registre, historique ----------
 const CLE = env.CLE_SSH && fs.existsSync(env.CLE_SSH) ? env.CLE_SSH : null;
-function ssh(cmd) {
+function ssh(cmd, essai = 1) {
     const k = path.join(os.tmpdir(), 'cle-missions');
     fs.writeFileSync(k, lire(CLE).replace(/\r/g, '').trimEnd() + '\n', { mode: 0o600 });
     try {
         const out = execFileSync('ssh', ['-i', k, '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=/dev/null',
             '-o', 'ConnectTimeout=8', '-o', 'LogLevel=ERROR', `deploy@${env.SERVEUR}`, cmd], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
         return { ok: true, out };
-    } catch (e) { return { ok: false, err: String(e.stderr || e.message) }; }
+    } catch (e) {
+        const err = String(e.stderr || e.message);
+        // Connexion coupée par le serveur (trop de connexions d'un coup) : on réessaie
+        if (essai < 3 && /reset by peer|kex_exchange|closed by remote/i.test(err)) { execFileSync('sleep', ['3']); return ssh(cmd, essai + 1); }
+        return { ok: false, err };
+    }
 }
 let _journal = null;
 function journal() {
@@ -328,8 +333,10 @@ ${COMMIT}`,
         ok: async () => {
             const tags = [...new Set(deploye('production').map((l) => l.tag))];
             if (tags.length < 2) return 'Le serveur n\'a reçu qu\'une seule version. Changez un texte, poussez, et attendez la fin du pipeline.';
+            const dernier = deploye('production').slice(-1)[0];
             const c = await config(80);
-            if (SUR_MAIN && c.version !== SHA) return `Le serveur fait tourner ${c.version || 'une autre version'}, pas le dernier commit ${SHA}. Le job deployer est-il vert ?`;
+            if (c.erreur) return `${c.erreur}. Le job deployer est-il vert ?`;
+            if (c.version !== dernier.tag) return `Le dernier déploiement est ${dernier.tag}, mais le serveur fait tourner ${c.version}.`;
             return question('q5', (r) => /deploiement continu|continuous deployment/.test(r), [
                 [/livraison continue|continuous delivery/, 'Presque : en livraison continue, une personne décide de la mise en production, par exemple avec un bouton. Ici, personne n\'a rien décidé.'],
                 [/integration continue|continuous integration|^ci$/, 'L\'intégration continue construit et teste le code. Ici, la nouvelle version est aussi installée sur le serveur.'],

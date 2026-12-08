@@ -22,7 +22,7 @@ const sansCommentaires = (t) => t.split('\n').filter((l) => !/^\s*#/.test(l)).jo
 
 // ---------- réponses (reponses.md) ----------
 const normaliser = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/[`"'«»“”’.,;:!?()[\]{}*_]/g, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/[`"'«»“”’.,;:!?()[\]{}*_-]/g, ' ').replace(/\s+/g, ' ').trim();
 const REPONSES = {};
 for (const l of lire('reponses.md').split('\n')) {
     const m = /^\s*[-*]?\s*(q\d+)\s*:\s*(.*)$/i.exec(l);
